@@ -1,0 +1,41 @@
+#![targets("x86_64-linux")]
+
+use crate::asm::{assemble, Insn};
+
+// Each emitter is one op. Its contract states the Hoare triple the emitted
+// bytes satisfy on the machine model; `compile` composes them in order.
+
+pub fn op_connect() -> Vec<u8>
+    ensures { Emits result (twin.syscalls Op::Connect) }
+{
+    assemble(&[
+        Insn::MovEax(41), // socket(AF_INET, SOCK_STREAM, 0)
+        Insn::Syscall,
+        Insn::MovEax(42), // connect(fd, sockaddr_in, 16)
+        Insn::Syscall,
+    ])
+}
+
+pub fn op_send() -> Vec<u8>
+    ensures { Emits result (twin.syscalls Op::Send) }
+{
+    assemble(&[Insn::MovEax(44), Insn::Syscall]) // sendto(fd, beacon, len, 0, 0, 0)
+}
+
+pub fn op_recv() -> Vec<u8>
+    ensures { Emits result (twin.syscalls Op::Recv) }
+{
+    assemble(&[Insn::MovEax(45), Insn::Syscall]) // recvfrom(fd, buf, max, 0, 0, 0)
+}
+
+pub fn op_sleep() -> Vec<u8>
+    ensures { Emits result (twin.syscalls Op::Sleep) }
+{
+    assemble(&[Insn::MovEax(35), Insn::Syscall]) // nanosleep(&ts, 0)
+}
+
+pub fn op_exit() -> Vec<u8>
+    ensures { Emits result (twin.syscalls Op::Exit) }
+{
+    assemble(&[Insn::MovEax(231), Insn::Syscall, Insn::Ret]) // exit_group(code)
+}

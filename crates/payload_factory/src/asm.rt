@@ -1,0 +1,66 @@
+#![targets("x86_64-linux")]
+
+// Minimal instruction encoder for the payload subset. The proof obligation is
+// that `assemble` emits bytes the model's decoder reads as the intended insn.
+
+#[derive(Drop, Copy, Clone)]
+pub enum Insn {
+    MovEax(u32),
+    MovRdi(u64),
+    MovRsi(u64),
+    MovRdx(u64),
+    Syscall,
+    Ret,
+}
+
+fn push_u32(out: &mut Vec<u8>, v: u32) {
+    out.push((v & 0xff) as u8);
+    out.push(((v >> 8) & 0xff) as u8);
+    out.push(((v >> 16) & 0xff) as u8);
+    out.push(((v >> 24) & 0xff) as u8);
+}
+
+fn push_u64(out: &mut Vec<u8>, v: u64) {
+    let mut i = 0;
+    while i < 8 {
+        out.push(((v >> (i * 8)) & 0xff) as u8);
+        i += 1;
+    }
+}
+
+pub fn assemble(insns: &[Insn]) -> Vec<u8>
+    ensures { Encodes result insns.now }
+{
+    let mut out = Vec::new();
+    for insn in insns {
+        match insn {
+            Insn::MovEax(n) => {
+                out.push(0xb8);
+                push_u32(&mut out, *n);
+            }
+            Insn::MovRdi(v) => {
+                out.push(0x48);
+                out.push(0xbf);
+                push_u64(&mut out, *v);
+            }
+            Insn::MovRsi(v) => {
+                out.push(0x48);
+                out.push(0xbe);
+                push_u64(&mut out, *v);
+            }
+            Insn::MovRdx(v) => {
+                out.push(0x48);
+                out.push(0xba);
+                push_u64(&mut out, *v);
+            }
+            Insn::Syscall => {
+                out.push(0x0f);
+                out.push(0x05);
+            }
+            Insn::Ret => {
+                out.push(0xc3);
+            }
+        }
+    }
+    out
+}

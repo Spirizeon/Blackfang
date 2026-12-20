@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "factory recipe",
+  "type": "object",
+  "required": ["name", "backend", "target", "payload", "ops"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "backend": {
+      "type": "string",
+      "enum": ["c", "rattle", "null"]
+    },
+    "target": {
+      "type": "object",
+      "required": ["arch", "os", "libc"],
+      "additionalProperties": false,
+      "properties": {
+        "arch": { "const": "x86_64" },
+        "os": { "const": "linux" },
+        "libc": { "const": "none" }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "host": { "type": "string", "format": "ipv4" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "beacon": { "type": "string" },
+        "recv_bytes": { "type": "integer", "minimum": 1, "maximum": 65536 },
+        "sleep_seconds": { "type": "integer", "minimum": 0, "maximum": 86400 }
+      }
+    },
+    "ops": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["connect", "send", "recv", "sleep", "exit"] }
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "allowed_syscalls": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "max_size": { "type": "integer", "minimum": 1 },
+        "allow_axioms": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

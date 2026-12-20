@@ -1,0 +1,112 @@
+#![targets("x86_64-linux")]
+#![total]
+
+use crate::asm::Insn;
+use crate::ops::{op_connect, op_exit, op_recv, op_send, op_sleep};
+
+#[derive(Drop, Copy, Clone)]
+pub enum Op {
+    Connect,
+    Send,
+    Recv,
+    Sleep,
+    Exit,
+}
+
+fn emit(op: Op) -> Vec<u8>
+    ensures { Emits result (twin.syscalls op) }
+{
+    match op {
+        Op::Connect => op_connect(),
+        Op::Send => op_send(),
+        Op::Recv => op_recv(),
+        Op::Sleep => op_sleep(),
+        Op::Exit => op_exit(),
+    }
+}
+
+fn push_u16(out: &mut Vec<u8>, v: u16) {
+    out.push((v & 0xff) as u8);
+    out.push(((v >> 8) & 0xff) as u8);
+}
+
+fn push_u32(out: &mut Vec<u8>, v: u32) {
+    out.push((v & 0xff) as u8);
+    out.push(((v >> 8) & 0xff) as u8);
+    out.push(((v >> 16) & 0xff) as u8);
+    out.push(((v >> 24) & 0xff) as u8);
+}
+
+fn push_u64(out: &mut Vec<u8>, v: u64) {
+    let mut i = 0;
+    while i < 8 {
+        out.push(((v >> (i * 8)) & 0xff) as u8);
+        i += 1;
+    }
+}
+
+// Wrap raw code in a minimal static ET_EXEC ELF: one RX PT_LOAD at 0x400000,
+// entry at 0x400078 (64-byte header + 56-byte program header).
+fn link(code: &[u8]) -> Vec<u8>
+    ensures { (body : List ℕ) → Runs body code.now → Behaves result (twin.syscalls_of body) }
+{
+    let entry: u64 = 0x400078;
+    let filesz: u64 = 120 + code.len() as u64;
+    let mut out = Vec::new();
+
+    // e_ident
+    out.push(0x7f);
+    out.push(0x45);
+    out.push(0x4c);
+    out.push(0x46);
+    out.push(0x02); // ELFCLASS64
+    out.push(0x01); // ELFDATA2LSB
+    out.push(0x01); // EV_CURRENT
+    out.push(0x00);
+    let mut z = 0;
+    while z < 8 {
+        out.push(0x00);
+        z += 1;
+    }
+    push_u16(&mut out, 2); // ET_EXEC
+    push_u16(&mut out, 0x3e); // EM_X86_64
+    push_u32(&mut out, 1); // e_version
+    push_u64(&mut out, entry);
+    push_u64(&mut out, 64); // e_phoff
+    push_u64(&mut out, 0); // e_shoff
+    push_u32(&mut out, 0); // e_flags
+    push_u16(&mut out, 64); // e_ehsize
+    push_u16(&mut out, 56); // e_phentsize
+    push_u16(&mut out, 1); // e_phnum
+    push_u16(&mut out, 0); // e_shentsize
+    push_u16(&mut out, 0); // e_shnum
+    push_u16(&mut out, 0); // e_shstrndx
+
+    // PT_LOAD
+    push_u32(&mut out, 1); // PT_LOAD
+    push_u32(&mut out, 5); // PF_R | PF_X
+    push_u64(&mut out, 0); // p_offset
+    push_u64(&mut out, 0x400000); // p_vaddr
+    push_u64(&mut out, 0x400000); // p_paddr
+    push_u64(&mut out, filesz); // p_filesz
+    push_u64(&mut out, filesz); // p_memsz
+    push_u64(&mut out, 0x1000); // p_align
+
+    out.extend_from_slice(code);
+    out
+}
+
+pub fn compile(ops: &[Op]) -> Vec<u8>
+    ensures { Behaves result (twin.behaves ops.now) }
+{
+    let mut code = Vec::new();
+    for op in ops {
+        code.extend_from_slice(&emit(*op));
+    }
+    link(&code)
+}
+
+// Keep the instruction type in scope for specs that reference it.
+pub fn nop() -> Vec<u8> {
+    crate::asm::assemble(&[Insn::Ret])
+}

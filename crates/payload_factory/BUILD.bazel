@@ -1,0 +1,18 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "payload_factory",
+    srcs = [
+        "src/asm.rt",
+        "src/ops.rt",
+        "src/lib.rt",
+    ],
+    deps = ["@rattle//library/std"],
+)
+
+# The driver that writes compile(OPS) to a file. It is unproved, like exprc's CLI.
+rattle_library(
+    name = "payload",
+    srcs = ["src/main.rt"],
+    deps = [":payload_factory", "@rattle//library/std"],
+)

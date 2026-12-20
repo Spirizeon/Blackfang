@@ -1,0 +1,17 @@
+{
+  "name": "beacon",
+  "backend": "c",
+  "target": { "arch": "x86_64", "os": "linux", "libc": "none" },
+  "payload": {
+    "host": "127.0.0.1",
+    "port": 8443,
+    "beacon": "PING\n",
+    "recv_bytes": 512,
+    "sleep_seconds": 0
+  },
+  "ops": ["connect", "send", "recv", "sleep", "exit"],
+  "constraints": {
+    "allowed_syscalls": ["socket", "connect", "sendto", "recvfrom", "nanosleep", "exit_group"],
+    "max_size": 65536
+  }
+}

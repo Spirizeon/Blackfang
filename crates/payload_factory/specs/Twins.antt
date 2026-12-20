@@ -1,0 +1,29 @@
+from RattleGenerated.Prelude use
+    Bool, List, ℕ, ◌++◌, ◌≡◌, ◌∷◌, []
+
+-- The syscall footprint of one op, as x86-64 Linux syscall numbers.
+abbrev pub syscalls : Op → List ℕ
+syscalls Connect = [ 41, 42 ]
+syscalls Send = [ 44 ]
+syscalls Recv = [ 45 ]
+syscalls Sleep = [ 35 ]
+syscalls Exit = [ 231 ]
+
+-- The footprint of a whole recipe, in op order.
+abbrev pub behaves : List Op → List ℕ
+behaves [] = []
+behaves (op ∷ rest) = syscalls op ++ behaves rest
+
+-- Alias used by link's contract for the body's footprint.
+abbrev pub syscalls_of : List Op → List ℕ
+syscalls_of = behaves
+
+-- An emitter's contract: the bytes it returns perform `spec` on the model.
+-- `Runs` is defined in specs/Process.antt.
+abbrev pub Emits : (code : List Nat) (spec : List ℕ) → Type 0
+Emits code spec = Runs spec code
+
+-- An encoder's contract: the model's decoder reads `bytes` as `insns`.
+abbrev pub Encodes : (bytes : List Nat) (insns : List ℕ) → Type 0
+Encodes bytes insns =
+    (isa : X86Isa) → Decodes isa bytes ≡ insns

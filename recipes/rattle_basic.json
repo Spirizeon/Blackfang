@@ -1,0 +1,16 @@
+{
+  "name": "rattle_basic",
+  "backend": "rattle",
+  "target": { "arch": "x86_64", "os": "linux", "libc": "none" },
+  "payload": {
+    "host": "127.0.0.1",
+    "port": 4444,
+    "beacon": "BEACON\n",
+    "recv_bytes": 64
+  },
+  "ops": ["connect", "send", "recv", "exit"],
+  "constraints": {
+    "allowed_syscalls": ["socket", "connect", "sendto", "recvfrom", "exit_group"],
+    "max_size": 65536
+  }
+}

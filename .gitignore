@@ -1,0 +1,9 @@
+out/
+vendor/
+prompt.txt
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+bazel-*
+crates/payload_factory/bazel-*

@@ -1,0 +1,19 @@
+#![targets("x86_64-linux")]
+
+// Unproved CLI driver, like exprc's cli: writes compile(OPS) to argv[1],
+// or to stdout when no path is given.
+mod generated;
+
+use crate::generated::OPS;
+use crate::lib::compile;
+
+#[unconfined]
+fn main() {
+    let bytes = compile(&OPS);
+    let args = std::env::args();
+    if args.len() > 1 {
+        std::fs::write(args[1], &bytes);
+    } else {
+        std::io::stdout().write_all(&bytes);
+    }
+}

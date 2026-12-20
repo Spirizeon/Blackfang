@@ -1,0 +1,29 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.payload_factory.crate.needs use compile-returns-goal
+
+-- Default tactic: grind handles the routine list/arithmetic goals.
+pub ruleset default_tactic = (auto,)
+
+-- Top-level theorem. The proof composes:
+--   * the fold in `compile`: each `emit op` contributes `twin.syscalls op`
+--   * `link`: the ELF wrapper preserves the code's trace and exit status
+--   * `assemble`: the encoder matches the model's decoder
+--
+-- The obligation is stated by the compiler once `compile` has a body; the
+-- generated goal name is `compile-returns-goal` (cf. exprc's
+-- `interpret-returns`). Discharge it by rewriting with the callee contracts,
+-- exactly as exprc does:
+--
+--   pub interpret-returns : needs.interpret-returns-goal
+--   interpret-returns it =
+--       let value = back it.eval.result it.eval.range in
+--       rw (it.push.ensures.value, ..., sym it.eval.ensures.value, value)
+--
+-- The contract names below follow the `ensures { <clause> }` labels in
+-- src/lib.rt (`behaves`, `runs`) and src/ops.rt (`emits`).
+pub compile-returns {𝓁} : compile-returns-goal {𝓁}
+compile-returns it =
+    rw (it.link.ensures.runs, it.link.ensures.behaves, it.link.ensures.value)

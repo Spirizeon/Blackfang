@@ -1,0 +1,8 @@
+module(name = "payload_factory", version = "0.1.0")
+
+bazel_dep(name = "rattle", version = "0.0.0")
+# Clone anthropics/rattle to vendor/rattle (or point this at your checkout).
+local_path_override(
+    module_name = "rattle",
+    path = "../../vendor/rattle",
+)
